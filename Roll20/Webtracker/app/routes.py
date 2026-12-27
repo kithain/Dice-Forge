@@ -1,4 +1,5 @@
 import os
+from copy import deepcopy
 import time
 from datetime import datetime
 from pathlib import Path
@@ -7,7 +8,7 @@ from threading import Lock
 from flask import abort, jsonify, redirect, render_template, request, send_from_directory
 
 from app import app
-from app import models, utils
+from app import combat_log, models, utils
 from verbal_overlay_state import publish as publish_verbal, snapshot as verbal_snapshot
 from app.models import Participant
 from app.markdown_importer import (
@@ -330,7 +331,8 @@ def edit_participant(p_index):
 @app.route("/remove/<int:index>", methods=["POST"])
 def remove_participant(index):
     if 0 <= index < len(models.combat.participants):
-        models.combat.participants.pop(index)
+        removed = models.combat.participants.pop(index)
+        models.combat.removed_participants[removed.id] = {**deepcopy(removed.to_dict()), "removed": True}
         if models.combat.current_turn_index >= len(models.combat.participants):
             models.combat.current_turn_index = max(0, len(models.combat.participants) - 1)
         elif index < models.combat.current_turn_index:
@@ -439,20 +441,35 @@ def roll_initiative():
 
 @app.route("/reset_combat", methods=["POST"])
 def reset_combat():
+    if models.combat.journal and models.combat.journal.data["active_id"]:
+        try:
+            models.combat.journal.finish_combat(models.combat, request.form.get("combat_result", "unknown"),
+                                                 request.form.get("combat_notes", ""))
+        except ValueError as error:
+            return jsonify(success=False, message=str(error)), 400
+    if not models.combat.participants and not models.combat.removed_participants:
+        return jsonify(success=False, message="Aucun combat à terminer."), 400
+    try:
+        logfile = combat_log.write_combat_log(models.combat.log_participants())
+    except OSError:
+        return jsonify(success=False, message="Impossible d'écrire le fichier TXT dans le dossier log. Le combat est conservé."), 500
     models.combat.participants[:] = [p for p in models.combat.participants if p.role == "player"]
-    for participant in models.combat.participants:
-        participant.hp = participant.hp_max
-        participant.statuses = []
+    models.combat.removed_participants.clear()
+    # La fin du combat n'est pas un soin : conserver les blessures et états des PJ.
     models.combat.current_turn_index = 0
     models.combat.round_number = 1
     models.combat.current_phase = "attack"
     models.update_state()
-    return jsonify({"success": True})
+    return jsonify(success=True, log_file=logfile.name, message=f"Fin du combat enregistrée dans log/{logfile.name}")
 
 
 @app.route("/reset", methods=["POST"])
 def reset():
+    if (models.combat.journal and models.combat.journal.data["active_id"]
+            and models.combat.journal.view()["session"]["active_combat_id"]):
+        models.combat.journal.finish_combat(models.combat, "unknown", "Tracker effacé sans issue renseignée.")
     models.combat.participants.clear()
+    models.combat.removed_participants.clear()
     models.combat.current_turn_index = 0
     models.combat.round_number = 1
     models.combat.current_phase = "attack"
@@ -539,16 +556,44 @@ def save_encounter_route():
     validation_error = utils.validate_encounter_name(name)
     if validation_error:
         return jsonify({"success": False, "message": validation_error}), 400
-    filename = utils.save_encounter(name, models.combat.participants)
-    return jsonify({"success": bool(filename), "message": "Sauvegarde impossible." if not filename else ""})
+    scene = None
+    if request.form.get('include_scene') == '1':
+        from app.encounter_scenes import capture_scene
+        try:
+            scene = capture_scene()
+        except (OSError, ValueError) as error:
+            return jsonify({"success": False, "message": "Scène non enregistrée : chargez une carte valide dans la Battle Map, puis réessayez."}), 400
+    filename = utils.save_encounter(name, models.combat.participants, scene=scene)
+    return jsonify({"success": bool(filename), "message": (
+        f"{'Scène' if scene else 'Rencontre'} « {name} » enregistrée." if filename else "Sauvegarde impossible."
+    )})
 
 
 @app.route("/load_encounter/<filename>", methods=["POST"])
 def load_encounter_route(filename):
-    path = os.path.join(utils.ENCOUNTERS_DIR, filename)
-    models.combat.participants, loaded = utils.load_encounter(path, models.combat.participants)
+    encounter = utils.read_encounter(filename)
+    if encounter is not None and 'scene' in encounter:
+        from app.encounter_scenes import restore_scene
+        try:
+            restore_scene(encounter['scene'])
+        except (ValueError, TypeError, KeyError, AttributeError):
+            return jsonify({"success": False, "message": "Scène invalide ou carte manquante. Le combat en cours est conservé."}), 400
+        except OSError:
+            return jsonify({"success": False, "message": "Impossible de restaurer la scène sur disque."}), 500
+        message = ("Rencontre chargée : carte et placement prêts, PV et états actuels des PJ conservés."
+                   if encounter['scene'].get('preserve_players') is True
+                   else "Scène rechargée : carte, jetons et combat restaurés.")
+        return jsonify({"success": True, "message": message})
+    models.combat.participants, loaded = utils.load_encounter(filename, models.combat.participants)
+    if not loaded:
+        return jsonify({"success": False, "message": "Combat introuvable ou fichier invalide."}), 404
     models.sort_participants()
     return jsonify({"success": loaded})
+
+
+@app.route('/api/encounters_content')
+def encounters_content():
+    return render_template('_encounters.html', encounters=utils.list_encounters())
 
 
 @app.route("/delete_encounter/<filename>", methods=["POST"])

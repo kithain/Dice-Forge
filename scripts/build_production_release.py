@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+SECURITY_MIGRATION = '20261106141526_security_skill_bases.sql'
 MIGRATIONS = [
     'save-fixes.sql', 'creation-lock.sql', 'progression.sql',
     'progression-publication.sql', 'spell-learning.sql', 'character-roster.sql',
@@ -17,6 +18,7 @@ MIGRATIONS = [
     'checked-save.sql', 'complete-creation-budget.sql', 'unplayed-presets.sql',
     'character-deletion.sql',
     'mj-notebook-sources.sql',
+    SECURITY_MIGRATION,
 ]
 
 
@@ -158,10 +160,10 @@ def build(snapshot, output, migrations=None, backup_schema='diceforge_release_20
         raise ValueError('Unknown or empty migration selection')
     if not re.fullmatch(r'diceforge_[a-z0-9_]+', backup_schema):
         raise ValueError('Invalid private backup schema')
-    if migrations is not None and selected != ['character-deletion.sql']:
-        raise ValueError('Only the deletion increment is supported on an existing release')
+    if migrations is not None and selected not in (['character-deletion.sql'], [SECURITY_MIGRATION]):
+        raise ValueError('Only the deletion or skill-base security increment is supported on an existing release')
     if migrations is not None and not any(t['schema'] == 'diceforge_v2' and t['name'] == 'generation_receipts' for t in snapshot['tables']):
-        raise ValueError('The character generation release is required before deletion')
+        raise ValueError('The character generation release is required before this increment')
     output = output.resolve()
     if output == ROOT or ROOT in output.parents:
         raise ValueError('Private SQL must be generated outside Git')
@@ -178,14 +180,27 @@ def build(snapshot, output, migrations=None, backup_schema='diceforge_release_20
                'drop schema diceforge_v2 cascade;',
                "do $$ declare f record; begin for f in select p.oid::regprocedure as signature from pg_proc p where p.pronamespace='public'::regnamespace and p.proname like 'df_%' and p.proname not in ('df_character_query','df_link_campaign_room') loop execute 'drop function '||f.signature||' cascade'; end loop; end $$;"]
     restore += restore_objects(snapshot, ['diceforge_v2'], restore_public_functions=True)
+    # Dropping v2 also drops public foreign keys that reference its campaigns.
+    # They must be restored after the private tables and their data exist again.
+    for constraint in snapshot['constraints'] or []:
+        if (constraint['schema'] == 'public' and constraint['kind'] == 'f'
+                and re.search(r'\bREFERENCES\s+"?diceforge_v2"?\.', constraint['definition'], re.I)):
+            target = qualified('public', constraint['table'])
+            name = ident(constraint['name'])
+            restore += [f'alter table {target} drop constraint if exists {name};',
+                        f'alter table {target} add constraint {name} {constraint["definition"]};']
     restore += ["notify pgrst,'reload schema';", 'commit;']
     (output/'restore-before-release.sql').write_text('\n'.join(restore), encoding='utf-8')
     protected = {k:v for k,v in snapshot['data'].items() if k.startswith('diceforge_v2.')}
+    if selected == [SECURITY_MIGRATION]:
+        installed = "to_regprocedure('diceforge_v2.guard_creation_skill_bases()') is not null"
+    else:
+        installed = "to_regclass('diceforge_v2." + ('creation_states' if migrations is None else 'character_deletions') + "') is not null"
     deploy = ['begin isolation level repeatable read;', "set local timezone='UTC';", "set local lock_timeout='10s';", "set local statement_timeout='120s';",
               'lock table ' + ','.join(qualified(*k.split('.')) for k in protected) + ',public.rooms,public.room_members in share row exclusive mode;',
               'create temporary table df_release_expected(data jsonb) on commit drop;',
               f'insert into df_release_expected values({payload(protected)});',
-              "do $$ declare t record; actual jsonb; begin if to_regclass('diceforge_v2." + ('creation_states' if migrations is None else 'character_deletions') + "') is not null then raise exception 'Lot déjà installé'; end if; for t in select key,value from df_release_expected,jsonb_each(data) loop execute 'select coalesce(jsonb_agg(to_jsonb(r)),''[]''::jsonb) from '||t.key||' r' into actual; if jsonb_array_length(actual)<>jsonb_array_length(t.value) or exists(select 1 from jsonb_array_elements(actual) a where not t.value @> jsonb_build_array(a)) then raise exception 'Source % modifiée depuis la sauvegarde',t.key; end if; end loop; end $$;",
+              "do $$ declare t record; actual jsonb; begin if " + installed + " then raise exception 'Lot déjà installé'; end if; for t in select key,value from df_release_expected,jsonb_each(data) loop execute 'select coalesce(jsonb_agg(to_jsonb(r)),''[]''::jsonb) from '||t.key||' r' into actual; if jsonb_array_length(actual)<>jsonb_array_length(t.value) or exists(select 1 from jsonb_array_elements(actual) a where not t.value @> jsonb_build_array(a)) then raise exception 'Source % modifiée depuis la sauvegarde',t.key; end if; end loop; end $$;",
               'create schema diceforge_release_20261003;', 'revoke all on schema diceforge_release_20261003 from public,anon,authenticated;',
               "do $$ declare t record; target text; begin for t in select n.nspname as schema,c.relname as name from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','diceforge_v2') and c.relkind='r' loop target:=t.schema||'__'||t.name; execute format('create table diceforge_release_20261003.%I as table %I.%I',target,t.schema,t.name); execute format('alter table diceforge_release_20261003.%I enable row level security',target); end loop; end $$;",
               'create table diceforge_release_20261003.metadata(backup jsonb not null);',

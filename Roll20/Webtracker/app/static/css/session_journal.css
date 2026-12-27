@@ -1,0 +1,19 @@
+.journal-container { max-width:1160px; }
+.journal-form { display:flex; flex-wrap:wrap; gap:12px; align-items:end; margin:12px 0; }
+.journal-form label { flex:1 1 180px; }
+label { display:flex; flex-direction:column; gap:6px; font-size:.9rem; color:#ccc; }
+textarea { display:block; width:100%; margin:8px 0; padding:10px; color:#eee; border:1px solid #555; border-radius:5px; background:#222; font:inherit; }
+.journal-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin:18px 0; }
+.journal-hint { color:#b5b5b5; font-size:.86rem; line-height:1.55; }
+#journal-status { padding:10px 0; color:#ffd986; min-height:1.4em; }
+select { max-width:100%; }
+.journal-scroll { max-height:600px; overflow:auto; margin-top:14px; }
+table { width:100%; border-collapse:collapse; font-size:.88rem; margin:10px 0 20px; }
+th,td { padding:10px; text-align:left; border-bottom:1px solid #444; vertical-align:top; line-height:1.5; }
+th { position:sticky; top:0; background:#252525; color:#d6a248; }
+td:first-child { white-space:nowrap; }
+td:nth-child(3) { overflow-wrap:anywhere; }
+.combat-report { padding:10px 0; border-bottom:1px solid #555; }
+.combat-report h3 { color:#e0b25c; }
+#note-form { margin:20px 0; }
+[hidden] { display:none !important; }

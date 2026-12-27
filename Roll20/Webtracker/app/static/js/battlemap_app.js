@@ -417,12 +417,16 @@ class TokenManager {
     /**
      * Supprime un token du DOM et de la liste interne des tokens gérés.
      * @param {string} tokenId - L'ID du token à supprimer.
+     * @param {boolean} [notifyServer=true] - Propage la suppression aux autres vues.
      */
-    removeToken(tokenId) {
+    removeToken(tokenId, notifyServer = true) {
         const token = document.getElementById(tokenId);
         if (token) {
             this.tokens = this.tokens.filter(t => t.id !== tokenId); // Retire le token du tableau.
             token.remove(); // Retire l'élément du DOM.
+            if (notifyServer && isSyncReady && !window.receivingServerUpdate) {
+                syncSocket.emit('remove_token', { id: tokenId });
+            }
         }
     }
 
@@ -470,8 +474,9 @@ class TokenManager {
  * Établit les gestionnaires d'événements pour les messages du serveur.
  * @param {MapManager} mapManager - L'instance de MapManager pour gérer les mises à jour de la carte.
  * @param {TokenManager} tokenManager - L'instance de TokenManager pour gérer les mises à jour des tokens.
+ * @param {WebTrackerConnector} webTrackerConnector - Les participants à réconcilier après restauration.
  */
-function setupSyncClient(mapManager, tokenManager) {
+function setupSyncClient(mapManager, tokenManager, webTrackerConnector) {
     // Initialise la connexion Socket.IO avec l'URL du serveur de synchronisation.
     // Utilise 'websocket' comme transport préféré pour une communication efficace.
     syncSocket = io(SYNC_SERVER_URL, { transports: ['websocket'] });
@@ -501,7 +506,7 @@ function setupSyncClient(mapManager, tokenManager) {
      * Met à jour la carte et tous les tokens pour refléter l'état actuel du serveur.
      * @param {object} state - L'objet d'état initial contenant la carte et les tokens.
      */
-    syncSocket.on('initial_state', (state) => {
+    const applyBattlemapState = (state) => {
         if (state.map) {
             mapManager.loadMap(state.map); // Charge la carte reçue.
         }
@@ -517,9 +522,18 @@ function setupSyncClient(mapManager, tokenManager) {
             }
         });
         
+        if (state.participants) {
+            // Actualiser le groupe avant toute synchronisation des nouveaux pions.
+            webTrackerConnector.processParticipants(state.participants);
+        }
         // Désactive le flag une fois tous les tokens créés.
         window.receivingServerUpdate = false;
-    });
+        // L'API peut répondre avant le socket : recrée les exemplaires manquants
+        // après restauration des pions, sans déplacer ceux déjà sauvegardés.
+        if (!state.participants) webTrackerConnector.updateTokens();
+    };
+    syncSocket.on('initial_state', applyBattlemapState);
+    syncSocket.on('scene_loaded', applyBattlemapState);
 
     /**
      * Gère l'événement `token_added` lorsqu'un nouveau token est ajouté par un autre client.
@@ -573,7 +587,7 @@ function setupSyncClient(mapManager, tokenManager) {
      * @param {object} data - Les données du token supprimé (ID).
      */
     syncSocket.on('token_removed', (data) => {
-        tokenManager.removeToken(data.id);
+        tokenManager.removeToken(data.id, false);
     });
     
     /**
@@ -612,7 +626,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const webTrackerConnector = new WebTrackerConnector(tokenManager);
 
     // Configure le client Socket.IO pour la synchronisation en temps réel.
-    setupSyncClient(mapManager, tokenManager);
+    setupSyncClient(mapManager, tokenManager, webTrackerConnector);
     
     // Connecte le module Webtracker pour commencer à recevoir des données de participants.
     webTrackerConnector.connect();

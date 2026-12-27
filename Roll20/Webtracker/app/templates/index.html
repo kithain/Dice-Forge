@@ -17,6 +17,7 @@
         <a href="/portrait_view" target="_blank" class="btn btn-muted">Portrait actif</a>
     </nav>
 
+    <p id="tracker-message" role="status" aria-live="polite"></p>
     <section class="panel">
         <form method="post" id="combat-form">
             <div id="main-content-wrapper">{% include '_main_table.html' %}</div>
@@ -25,7 +26,7 @@
                 <button type="submit" formaction="{{ url_for('new_round') }}" class="btn">Nouveau round</button>
                 <button type="submit" formaction="{{ url_for('update_initiatives') }}" class="btn btn-muted">Enregistrer les DEX</button>
                 <button type="submit" formaction="{{ url_for('restart_combat') }}" class="btn btn-danger" data-confirm="Recommencer le combat ? Les PV et les états seront réinitialisés.">Recommencer le combat</button>
-                <button type="submit" formaction="{{ url_for('reset_combat') }}" class="btn btn-muted">Fin du combat</button>
+                <button type="submit" id="finish-combat-btn" formaction="{{ url_for('reset_combat') }}" class="btn btn-muted">Fin du combat</button>
             </div>
         </form>
     </section>
@@ -66,27 +67,14 @@
             <form method="post"><button type="submit" formaction="{{ url_for('save_players_route') }}" class="btn">Sauvegarder les joueurs</button></form>
             <form method="post"><button type="submit" formaction="{{ url_for('load_players_route') }}" class="btn">Charger les joueurs</button></form>
         </div>
-        <form method="post" class="topbar">
+        <form method="post" class="topbar" id="save-encounter-form">
             <input name="encounter_name" required maxlength="60" pattern='[^&lt;&gt;:&quot;/\\|?*]+' placeholder="Nom du combat (60 caractères max.)" aria-label="Nom du combat, 60 caractères maximum" title='Caractères interdits : &lt; &gt; : " / \ | ? *'>
+            <label class="scene-option"><input type="checkbox" name="include_scene" value="1" checked> Inclure la carte et le placement</label>
             <button type="submit" formaction="{{ url_for('save_encounter_route') }}" class="btn">Sauvegarder le combat</button>
         </form>
+        <small class="import-meta">Avec la carte : enregistre aussi les PJ, PNJ, PV, états, round et combattant actif. Sans cette option : conserve un groupe de PNJ à ajouter à un combat.</small>
         <small class="import-meta">Caractères interdits dans le nom : &lt; &gt; : " / \ | ? *</small>
-        {% for encounter in encounters %}
-            <div class="encounter">
-                <span><strong>{{ encounter.name }}</strong> · {{ encounter.monster_count }} monstres · {{ encounter.ally_count }} alliés</span>
-                <div class="encounter-actions">
-                    <form method="post"><button type="submit" formaction="{{ url_for('load_encounter_route', filename=encounter.filename) }}" class="btn compact">Charger</button></form>
-                    <form method="post" class="delete-encounter-form">
-                        <button type="submit"
-                                formaction="{{ url_for('delete_encounter_route', filename=encounter.filename) }}"
-                                class="btn btn-danger compact"
-                                onclick="return confirm('Supprimer définitivement ce combat sauvegardé ?')">Supprimer</button>
-                    </form>
-                </div>
-            </div>
-        {% else %}
-            <p class="empty">Aucun combat enregistré.</p>
-        {% endfor %}
+        <div id="encounters-list">{% include '_encounters.html' %}</div>
         <form method="post" style="margin-top:12px"><button type="submit" formaction="{{ url_for('reset') }}" class="btn btn-danger">Tout effacer</button></form>
     </details>
 </main>

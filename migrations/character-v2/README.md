@@ -1,5 +1,39 @@
 # Reprise personnages v2
 
+## Correctif de sécurité — 6 novembre 2026
+
+`20261106141526_security_skill_bases.sql` s'applique après les migrations
+de création/progression et de campagne déjà installées. Il vérifie les bases
+canoniques et `score = base + points` sur chaque sauvegarde de brouillon et
+avant sa validation. Les valeurs fixes et les formules liées aux
+caractéristiques suivent `automaticSkillBase` dans `js/pj-sheet.js`.
+Les personnages validés et les reprises de campagne conservent leurs valeurs
+historiques ; aucune ligne existante n'est réécrite par cette migration.
+Un ancien brouillon incohérent doit être corrigé avant de pouvoir être validé.
+
+Le script est transactionnel et peut être réappliqué. Il ne faut pas réinstaller
+`api.sql` ou `save-fixes.sql` après ce correctif : ces étapes historiques
+remplaceraient la frontière de sauvegarde protégée.
+
+Pour une livraison avec sauvegarde et restauration, le générateur existant
+accepte maintenant ce lot seul à partir d'un snapshot serveur frais :
+
+```powershell
+python scripts/build_production_release.py --snapshot D:/sauvegardes/server-snapshot.json --output D:/sauvegardes/security-20261106 --migration 20261106141526_security_skill_bases.sql --backup-schema diceforge_security_20261106
+```
+
+Les fichiers produits restent hors du dépôt. Répéter le lot sur une copie
+isolée avant d'appliquer `deploy-incremental.sql` à la base cible. Le patch du
+dépôt ne déploie pas cette migration sur Supabase. Le bootstrap de recette
+et le lot complet de livraison incluent également le correctif.
+
+Validation locale synthétique (y compris le SQL exact de livraison, la
+restauration des données et des clés étrangères de campagne) :
+
+```powershell
+node scripts/test_security_sql.mjs <dossier-runtime-embedded-postgres>
+```
+
 ## Campagnes identifiées — 7 octobre 2026
 
 `campaign-valombre.sql` reprend les rooms historiques vers la campagne liée à

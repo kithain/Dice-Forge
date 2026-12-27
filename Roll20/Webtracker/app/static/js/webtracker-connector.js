@@ -214,14 +214,23 @@ class WebTrackerConnector {
      * @param {Array<object>} participants - La liste brute des participants de l'API.
      */
     processParticipants(participants) {
-        this.participantsData = participants.map(p => {
+        const legacyOccurrences = new Map();
+        this.participantsData = participants.map(participant => {
+            const p = { ...participant };
             // Assure que chaque participant a un ID valide pour le suivi.
             if (p.id === undefined || p.id === null || p.id === '') {
-                // Génère un ID stable basé sur le nom et le rôle.
-                // Cela garantit que le même participant aura toujours le même ID.
-                const role = p.role || 'unknown';
-                const name = p.name || 'unnamed';
-                p.id = `gen_${role}_${name.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '')}`; // Nettoie le nom pour l'ID.
+                // Compatibilité avec les serveurs anciens : le numéro distingue
+                // les homonymes et reste stable si l'ordre ou le nom change.
+                if (p.token_number) {
+                    p.id = `legacy_token_${p.token_number}`;
+                } else {
+                    const role = p.role || 'unknown';
+                    const name = p.name || 'unnamed';
+                    const base = `gen_${role}_${name.replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_]/g, '')}`;
+                    const occurrence = (legacyOccurrences.get(base) || 0) + 1;
+                    legacyOccurrences.set(base, occurrence);
+                    p.id = `${base}_${occurrence}`;
+                }
             }
             
             // Normalise le chemin du portrait pour qu'il soit servi par la route /portraits/.
@@ -321,6 +330,11 @@ class WebTrackerConnector {
         const tokensPerRow = 10; // Nombre de tokens par ligne avant de passer à la suivante.
         // Calcule le décalage vertical pour chaque groupe, pour qu'ils ne se chevauchent pas.
         const yOffset = groupIndex * (tokenSize + padding + 40);
+        const occupiedPositions = this.tokenManager.tokens.map(token => ({
+            x: parseFloat(token.style.left) || 0,
+            y: parseFloat(token.style.top) || 0,
+        }));
+        let nextSlot = 0;
 
         participants.forEach((participant, index) => {
             if (!participant) return;
@@ -336,10 +350,17 @@ class WebTrackerConnector {
                 x = window.customTokenPositions[id].x;
                 y = window.customTokenPositions[id].y;
             } else {
-                // Si pas de position personnalisée, calcule une position basée sur la grille.
-                x = (index % tokensPerRow) * (tokenSize + padding);
-                y = yOffset + Math.floor(index / tokensPerRow) * (tokenSize + padding);
+                // Cherche une place libre, y compris lors d'ajouts successifs.
+                do {
+                    x = (nextSlot % tokensPerRow) * (tokenSize + padding);
+                    y = yOffset + Math.floor(nextSlot / tokensPerRow) * (tokenSize + padding);
+                    nextSlot += 1;
+                } while (occupiedPositions.some(position => (
+                    Math.abs(position.x - x) < tokenSize + padding
+                    && Math.abs(position.y - y) < tokenSize + padding
+                )));
             }
+            occupiedPositions.push({ x, y });
             
             // Assigne une couleur de token basée sur le rôle.
             const color = participant.token_color || '#D9534F';

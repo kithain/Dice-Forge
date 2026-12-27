@@ -142,8 +142,28 @@ def load_saved_map():
 
 def load_state():
     """Charge l'état complet de la Battle Map (carte + tokens) au démarrage."""
+    from app import models
+
     shared_state['map'] = load_saved_map()
     shared_state['tokens'] = load_saved_tokens()
+    # Les anciens pions utilisaient le nom comme ID. Leur numéro permet de
+    # retrouver le bon exemplaire et de conserver sa position après migration.
+    participants_by_number = {str(p.token_number): p for p in models.combat.participants
+                              if p.token_number is not None}
+    migrated = False
+    for token_id, token in list(shared_state['tokens'].items()):
+        if not token_id.startswith('gen_'):
+            continue
+        participant = participants_by_number.get(str(token.get('marker')))
+        if (participant is None or token.get('name') != participant.name
+                or participant.id in shared_state['tokens']):
+            continue
+        token['id'] = participant.id
+        shared_state['tokens'][participant.id] = token
+        del shared_state['tokens'][token_id]
+        migrated = True
+    if migrated:
+        save_tokens()
 
 
 # --- Sauvegarde des tokens "débouncée" ---

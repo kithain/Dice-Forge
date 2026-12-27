@@ -9,9 +9,9 @@ import unicodedata
 
 DEFAULT_VAULT = Path(r"D:\kitha\Documents\JDR - BRP\Obsidian_Ombre_de_la_Spirale")
 SOURCE_FOLDERS = {
-    "pj": ("30 - PERSONNAGES/PJ", "PJ"),
-    "pnj": ("30 - PERSONNAGES/PNJ", "PNJ"),
-    "bestiaire": ("50 - OUTILS/Bestiaire", "Bestiaire"),
+    "pj": ("30 - PERSONNAGES/31 - PJ", "30 - PERSONNAGES/PJ", "PJ"),
+    "pnj": ("30 - PERSONNAGES/32 - PNJ", "30 - PERSONNAGES/PNJ", "PNJ"),
+    "bestiaire": ("50 - OUTILS/51 - Bestiaire", "50 - OUTILS/Bestiaire", "Bestiaire"),
 }
 STAT_NAMES = ("FOR", "CON", "TAI", "INT", "POU", "DEX", "APP")
 STAT_FIELDS = {

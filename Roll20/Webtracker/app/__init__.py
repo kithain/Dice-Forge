@@ -14,6 +14,9 @@ app = Flask(__name__)
 # aléatoire et sécurisée à chaque démarrage de l'application.
 app.secret_key = os.urandom(24)
 
+from app.security import install_request_security
+install_request_security(app)
+
 # Initialise l'extension SocketIO avec les threads natifs de Python.
 # Ce mode évite Eventlet et son monkey-patching tout en conservant les WebSockets.
 # Les écrans sont maintenant servis depuis une origine locale unique.
@@ -38,6 +41,7 @@ from app import routes
 # Importe le module de la Battle Map VTT (fusionnée dans ce serveur Flask unique).
 # Cet import enregistre ses routes HTTP et ses gestionnaires d'événements Socket.IO.
 from app import battlemap
+from app import journal_routes
 
 # NOTE: La route ci-dessous est également définie dans 'app/routes.py'.
 # Avoir deux gestionnaires pour la même route peut entraîner un comportement inattendu.

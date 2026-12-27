@@ -10,9 +10,16 @@ __pycache__/
 
 # Données locales générées par le cockpit MJ
 Roll20/Webtracker/data/
+Roll20/Webtracker/log/
 Roll20/Webtracker/app/static/maps/current_map.*
 Roll20/Webtracker/app/static/portraits/Imported/
 
 # Archives locales : les sauvegardes restent hors du dépôt
 Roll20/BCK/
 Roll20/Webtracker/backup_du_*
+
+# Copies de cartes propres aux scènes préparées (contenu de campagne)
+Roll20/Webtracker/app/static/maps/scene-*
+
+# Rapports d'audit : conservés sur le poste, jamais publiés
+/audit/
