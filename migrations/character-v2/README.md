@@ -1,5 +1,25 @@
 # Reprise personnages v2
 
+## Règles de jets — 27 décembre 2026
+
+`roll-rules.sql` s'applique après `recipe-corrections.sql` sur une base déjà
+installée. Il remplace uniquement `df_roll_skill_test`, sans modifier de données :
+
+- malus de 0 à −100 par dizaines, pour les défenses successives (−30, −60, −90)
+  et les malus cumulés ;
+- réussite sur 01–05 quand un malus fait passer sous 5 % le seuil d'une
+  compétence dont la base est d'au moins 5 % (champ `guaranteed` du résultat).
+
+Appliquer ce script avant de publier le site : l'ancien serveur refuse les
+malus au-delà de −40. L'ancien site reste compatible avec le nouveau serveur
+pour les malus existants, mais affiche « Échec » sur un jet sauvé par 01–05.
+Pour revenir en arrière, réexécuter la seule définition de
+`df_roll_skill_test` de `recipe-corrections.sql`, jamais le fichier entier.
+
+Le générateur de recette `scripts/build_supabase_test.py` inclut désormais la
+gestion des campagnes, la joute verbale et ces règles. Contrôle local :
+`node scripts/test_supabase_bootstrap_sql.mjs <runtime-embedded-postgres>`.
+
 ## Correctif de sécurité — 6 novembre 2026
 
 `20261106141526_security_skill_bases.sql` s'applique après les migrations
