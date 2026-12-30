@@ -35,6 +35,12 @@ jobs:
       - name: Tester le compagnon MJ
         run: python -B -m unittest discover -s Roll20/Webtracker/tests -v
 
+      - name: Tester les PNJ génériques sur la Battle Map
+        run: node scripts/test_webtracker_connector.cjs
+
+      - name: Tester la récupération des jets du journal de séance
+        run: node scripts/test_session_journal_rolls.cjs
+
       - name: Valider le site et JavaScript
         run: python scripts/validate_project.py
 
@@ -45,7 +51,9 @@ jobs:
           node scripts/test_inventory_load.cjs
 
       - name: Tester le grimoire et sa sauvegarde
-        run: node scripts/test_pj_magic.cjs
+        run: |
+          node scripts/test_pj_magic.cjs
+          node scripts/test_spell_reference.cjs
 
       - name: Tester la diffusion automatique de la joute verbale
         run: |
@@ -71,6 +79,8 @@ jobs:
           node scripts/test_campaign_copy_sql.mjs "$RUNNER_TEMP/diceforge-postgres"
           node scripts/test_campaign_management_sql.mjs "$RUNNER_TEMP/diceforge-postgres"
           node scripts/test_verbal_cloud_sql.mjs "$RUNNER_TEMP/diceforge-postgres"
+          node scripts/test_security_sql.mjs "$RUNNER_TEMP/diceforge-postgres"
+          node scripts/test_supabase_bootstrap_sql.mjs "$RUNNER_TEMP/diceforge-postgres"
 
       - name: Tester les campagnes et la reprise
         run: |
@@ -86,4 +96,5 @@ jobs:
           node scripts/test_pj_progression.cjs
           node scripts/test_brp_malus.cjs
           node scripts/test_roll_display.cjs
+          node scripts/test_auth_return.cjs
           python -B -m unittest discover -s migrations/character-v2 -p test_prepare.py -v

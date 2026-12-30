@@ -32,7 +32,7 @@
                 <div class="status-list">
                     {% for status in participant.statuses %}
                         <span class="status-badge">
-                            {{ status.name }}{% if status.duration is not none %} · {{ status.duration }} r{% endif %}
+                            {{ get_status_icon_name(status.name) if status.name in ['Fled', 'Poisoned', 'Defeated'] else status.name }}{% if status.duration is not none %} · {{ status.duration }} r{% endif %}
                             <button type="submit"
                                     formaction="{{ url_for('remove_status', p_index=row.index0) }}"
                                     name="remove_status" value="{{ status.name }}"
@@ -47,7 +47,7 @@
                         <option selected disabled>+ État…</option>
                         {% set applied = participant.statuses|map(attribute='name')|list %}
                         {% for status_name in all_statuses %}
-                            {% if status_name not in applied %}<option value="{{ status_name }}">{{ status_name }}</option>{% endif %}
+                            {% if status_name not in applied %}<option value="{{ status_name }}">{{ get_status_icon_name(status_name) if status_name in ['Fled', 'Poisoned', 'Defeated'] else status_name }}</option>{% endif %}
                         {% endfor %}
                     </select>
                     <input type="number" name="duration_{{ loop.index0 }}" min="1" placeholder="Rounds" aria-label="Durée">
@@ -56,6 +56,8 @@
             </div>
 
             <div class="row-actions">
+                {% set fled = 'Fled' in participant.statuses|map(attribute='name')|list %}
+                <button type="submit" formaction="{{ url_for('flee_participant', index=loop.index0) }}" class="btn compact btn-muted" {% if participant.hp == 0 %}disabled{% endif %}>{{ 'Retour' if fled else 'Fuite' }}</button>
                 <button type="button" class="btn compact edit-button"
                         data-participant-index="{{ loop.index0 }}"
                         data-participant-name="{{ participant.name }}"

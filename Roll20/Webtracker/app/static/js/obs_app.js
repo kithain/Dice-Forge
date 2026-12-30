@@ -363,6 +363,13 @@ document.addEventListener('DOMContentLoaded', () => {
         reconnecting = false;        // Réinitialise le flag de reconnexion.
     });
 
+    socket.on('scene_loaded', (data) => {
+        loadMap(data.map);
+        state.tokens = data.tokens || [];
+        state.tokens.forEach(token => loadTokenPortrait(token).then(scheduleDraw).catch(scheduleDraw));
+        scheduleDraw();
+    });
+
     /**
      * Gère l'événement `map_changed` lorsqu'une nouvelle carte est définie par le Maître de Jeu.
      * @param {object} data - Contient l'URL de la nouvelle carte (`map`).

@@ -1591,6 +1591,11 @@ function markSuccessfulTestExperience(test) {
   }
 }
 
+// Défenses successives : −30, −60, −90 ; les autres malus du même jet s'additionnent.
+function isBrpMalus(value) {
+  return Number.isInteger(value) && value >= 0 && value <= 100 && value % 10 === 0;
+}
+
 function brpThresholdFor(score, difficulty, malus = 0) {
   const adjustedScore = Math.max(0, score - malus);
   if (!adjustedScore) return 0;
@@ -1606,7 +1611,8 @@ function fumbleMinFor(threshold) {
   return 100;
 }
 
-function evaluatePercentile(threshold, rollValue) {
+// guaranteedLimit : chance minimale (01–05) accordée par le serveur malgré un malus.
+function evaluatePercentile(threshold, rollValue, guaranteedLimit = 0) {
   const criticalLimit = Math.max(1, Math.ceil(threshold / 20));
   const specialLimit = Math.max(0, Math.ceil(threshold / 5));
   const fumbleMin = fumbleMinFor(threshold);
@@ -1618,7 +1624,7 @@ function evaluatePercentile(threshold, rollValue) {
   if (rollValue === 1) {
     return { success: true, level: 'critical', label: 'Réussite critique', criticalLimit, specialLimit, fumbleMin, rollLabel };
   }
-  if ((rollValue >= 96 && threshold < 100) || rollValue > threshold) {
+  if ((rollValue >= 96 && threshold < 100) || rollValue > Math.max(threshold, guaranteedLimit)) {
     return { success: false, level: 'failure', label: 'Échec', criticalLimit, specialLimit, fumbleMin, rollLabel };
   }
   if (rollValue <= criticalLimit) {
@@ -1671,7 +1677,7 @@ function brpTestExpression(test) {
 function sendPercentileTest(test, totalValue) {
   const isStrongSuccess = test.level === 'critical' || test.level === 'special';
   const courseDetail = test.kind === 'course' ? ` · ${courseProgressText(test)}` : '';
-  const rules = test.automatic ? '' : ` · Critique ≤ ${formatPercentile(test.criticalLimit)} · Spéciale ≤ ${formatPercentile(test.specialLimit)} · Maladresse ${formatPercentile(test.fumbleMin)}–00`;
+  const rules = test.automatic ? '' : ` · Critique ≤ ${formatPercentile(test.criticalLimit)} · Spéciale ≤ ${formatPercentile(test.specialLimit)} · Maladresse ${formatPercentile(test.fumbleMin)}–00${test.guaranteedLimit ? ` · Base ≥ 5 % : réussite ≤ ${formatPercentile(test.guaranteedLimit)}` : ''}`;
   sendRoll(brpTestExpression(test), `${brpTestSummary(test)} · [${test.rollLabel}] ${test.label}${rules}${courseDetail}`, totalValue, isStrongSuccess, !test.success, cfg.hide, getPlayerCharacter()?.nom);
 }
 
@@ -1711,7 +1717,7 @@ function renderResult() {
       const fumbleText = characterTest.fumbleMin === 100 ? '00' : `${formatPercentile(characterTest.fumbleMin)}–00`;
       const thresholdLine = characterTest.automatic
         ? ''
-        : `<div class="total-brkd test-thresholds">Critique ≤ ${formatPercentile(characterTest.criticalLimit)} · Spéciale ≤ ${formatPercentile(characterTest.specialLimit)} · Maladresse ${fumbleText}</div>`;
+        : `<div class="total-brkd test-thresholds">Critique ≤ ${formatPercentile(characterTest.criticalLimit)} · Spéciale ≤ ${formatPercentile(characterTest.specialLimit)} · Maladresse ${fumbleText}${characterTest.guaranteedLimit ? ` · Réussite ≤ ${formatPercentile(characterTest.guaranteedLimit)} (base ≥ 5 %)` : ''}</div>`;
       const courseLine = characterTest.kind === 'course'
         ? `<div class="total-brkd course-progress">${courseProgressText(characterTest)}</div>`
         : '';
@@ -1827,7 +1833,7 @@ function rollBrpPercentileTest() {
 
   if (scoreInput) scoreInput.value = score;
   const selectedMalus = Number(document.getElementById('brp-test-malus')?.value || 0);
-  const malus = [0, 10, 20, 30, 40].includes(selectedMalus) ? selectedMalus : 0;
+  const malus = isBrpMalus(selectedMalus) ? selectedMalus : 0;
   const threshold = brpThresholdFor(score, difficulty, malus);
   const test = createPercentileTest({
     kind: 'brp',
@@ -1863,7 +1869,7 @@ async function startPercentileRoll(test) {
       });
       if (error) throw error;
       localStorage.removeItem(pendingKey);
-      test.score=data.score; test.threshold=data.threshold; test.serverChecked=data.checked;
+      test.score=data.score; test.threshold=data.threshold; test.serverChecked=data.checked; test.guaranteedLimit=data.guaranteed || 0;
       serverRoll=data.roll;
     } catch (error) { finishRollingUi(); showToast(`Jet impossible : ${error.message || 'connexion indisponible'}`, 'error'); return; }
   }
@@ -1881,7 +1887,7 @@ async function startPercentileRoll(test) {
   const dur = anim ? 1800 : 0;
   const finalValue = serverRoll ?? rnd(1, 100);
   groups[0].rolls[0].finalVal = finalValue;
-  sendPercentileTest({ ...test, ...evaluatePercentile(test.threshold, finalValue) }, finalValue);
+  sendPercentileTest({ ...test, ...evaluatePercentile(test.threshold, finalValue, test.guaranteedLimit) }, finalValue);
   if (anim) {
     groups[0].rolls[0].val = rnd(1, 100);
     document.getElementById('result-area').style.visibility = 'hidden';
@@ -1895,7 +1901,7 @@ async function startPercentileRoll(test) {
 function finalizePercentileTest(groups, test) {
   const roll = groups[0].rolls[0];
   roll.val = roll.finalVal !== undefined ? roll.finalVal : rnd(1, 100);
-  Object.assign(test, evaluatePercentile(test.threshold, roll.val));
+  Object.assign(test, evaluatePercentile(test.threshold, roll.val, test.guaranteedLimit));
   roll.state = test.success ? 's-high' : 's-low';
 
   results = { groups, total: roll.val, rawTotal: roll.val, mod: 0, characterTest: test, blind: isBlindRoll() };

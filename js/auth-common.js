@@ -21,7 +21,7 @@ export function safeReturnUrl(value) {
   if (!value) return 'index.html';
   try {
     const url = new URL(value, window.location.href);
-    return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : 'index.html';
+    return url.origin === window.location.origin ? url.href : 'index.html';
   } catch {
     return 'index.html';
   }

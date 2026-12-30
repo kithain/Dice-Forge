@@ -5,7 +5,7 @@
         <span class="name">{{ participant.name }}</span>
         <span class="hp">PV {{ participant.hp }}/{{ participant.hp_max }}</span>
         {% for status in participant.statuses %}
-            <span class="status-display">{{ status.name }}{% if status.duration is not none %} ({{ status.duration }}){% endif %}</span>
+            <span class="status-display">{{ get_status_icon_name(status.name) if status.name in ['Fled', 'Poisoned', 'Defeated'] else status.name }}{% if status.duration is not none %} ({{ status.duration }}){% endif %}</span>
         {% endfor %}
     </div>
 {% else %}

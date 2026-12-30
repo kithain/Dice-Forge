@@ -6,6 +6,7 @@ async function submitForm(form, submitter) {
         body: data,
     });
     const result = await response.json();
+    document.getElementById('tracker-message').textContent = result.message || (result.success ? '' : 'Commande impossible.');
     if (!result.success && result.message) console.warn(result.message);
     if (result.success && form.id === 'add-participant-form') form.reset();
     if (form.classList.contains('import-card')) {
@@ -17,13 +18,24 @@ async function submitForm(form, submitter) {
     if (result.success && form.classList.contains('delete-encounter-form')) {
         form.closest('.encounter')?.remove();
     }
+    if (result.success && form.id === 'save-encounter-form') {
+        const saved = await fetch('/api/encounters_content');
+        if (saved.ok) document.getElementById('encounters-list').innerHTML = await saved.text();
+    }
+    if (result.success && submitter?.id === 'finish-combat-btn') await updateMainContent();
 }
 
 document.addEventListener('submit', event => {
     event.preventDefault();
     const confirmation = event.submitter?.dataset.confirm;
     if (confirmation && !window.confirm(confirmation)) return;
-    submitForm(event.target, event.submitter).catch(console.error);
+    const button = event.submitter;
+    if (button?.id === 'finish-combat-btn') button.disabled = true;
+    submitForm(event.target, button).catch(error => {
+        document.getElementById('tracker-message').textContent = error.message;
+    }).finally(() => {
+        if (button?.id === 'finish-combat-btn') button.disabled = false;
+    });
 });
 
 async function updateMainContent() {

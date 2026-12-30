@@ -1,0 +1,16 @@
+{% for encounter in encounters %}
+    <div class="encounter">
+        <span><strong>{{ encounter.name }}</strong> · {{ encounter.monster_count }} monstres · {{ encounter.ally_count }} alliés{% if encounter.has_scene %}<small class="import-meta">{{ 'Rencontre préparée · PV et états actuels des PJ conservés' if encounter.prepared_scene else 'Scène complète · carte et positions des jetons' }}</small>{% endif %}</span>
+        <div class="encounter-actions">
+            <form method="post"><button type="submit" formaction="{{ url_for('load_encounter_route', filename=encounter.filename) }}" class="btn compact"{% if encounter.prepared_scene %} data-confirm="Charger cette rencontre ? La carte, les PNJ et le placement seront remplacés. Les PV et états actuels des PJ seront conservés."{% elif encounter.has_scene %} data-confirm="Recharger cette scène ? La carte, les jetons, les PV, les états et le round actuels seront remplacés par la sauvegarde."{% endif %}>{{ 'Charger la rencontre' if encounter.prepared_scene else ('Charger la scène' if encounter.has_scene else 'Charger') }}</button></form>
+            <form method="post" class="delete-encounter-form">
+                <button type="submit"
+                        formaction="{{ url_for('delete_encounter_route', filename=encounter.filename) }}"
+                        class="btn btn-danger compact"
+                        onclick="return confirm('Supprimer définitivement ce combat sauvegardé ?')">Supprimer</button>
+            </form>
+        </div>
+    </div>
+{% else %}
+    <p class="empty">Aucun combat enregistré.</p>
+{% endfor %}

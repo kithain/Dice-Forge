@@ -133,6 +133,11 @@ Le **carnet MJ** conserve ses notes dans le navigateur. **Retirer du carnet loca
 
 Le **tracker** suit l’ordre d’attaque par DEX, le combattant actif, les rounds, les PV et les états. Les boutons de PV appliquent les valeurs saisies ; le tracker marque automatiquement un participant mort à zéro PV. Les dégâts et l’armure restent à calculer lors de la résolution du combat.
 
+**Fin du combat** écrit automatiquement un fichier TXT dans
+`Roll20/Webtracker/log` avec la date, l'heure, les ennemis vaincus ou en fuite,
+et les PV et tous les états de chaque PJ. Les blessures des PJ sont conservées.
+Le [guide du compagnon MJ](Roll20/Webtracker/README.md) détaille ces logs.
+
 La **Battle Map** permet d’importer une image, de placer des tokens et de synchroniser la vue OBS. Son générateur procédural propose des donjons, forêts, cavernes et ruines, avec une graine reproductible et un export PNG.
 
 L’**import Obsidian** lit les fiches Markdown des dossiers PJ, PNJ et Bestiaire pour ajouter des participants au tracker. Configurez le chemin du coffre avant le lancement :

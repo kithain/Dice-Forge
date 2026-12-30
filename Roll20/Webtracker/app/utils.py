@@ -1,6 +1,7 @@
 import os
 import json
 import time
+import uuid
 from app.models import Participant
 
 # --- Constantes pour la gestion des fichiers ---
@@ -84,7 +85,7 @@ def load_players(initiative_data):
             return initiative_data, True
     return initiative_data, False
 
-def save_encounter(name, initiative_data):
+def save_encounter(name, initiative_data, scene=None):
     """
     Sauvegarde une rencontre (monstres et alliés PNJ) dans un fichier JSON dédié.
     
@@ -104,13 +105,55 @@ def save_encounter(name, initiative_data):
             'allies': [p.to_dict() for p in initiative_data if p.role == 'ally'],
             'date_created': time.strftime('%Y-%m-%d %H:%M:%S')
         }
+        if scene is not None:
+            encounter['scene'] = scene
         filename = os.path.join(ENCOUNTERS_DIR, f"{name.replace(' ', '_')}.json")
-        with open(filename, 'w', encoding='utf-8') as f:
+        temporary = os.path.join(ENCOUNTERS_DIR, f'.encounter-{uuid.uuid4().hex}.tmp')
+        with open(temporary, 'w', encoding='utf-8') as f:
             json.dump(encounter, f, ensure_ascii=False, indent=2)
+        os.replace(temporary, filename)
         return filename
     except Exception as e:
         print(f"[ERREUR] Impossible de sauvegarder la rencontre '{name}': {e}")
         return None
+    finally:
+        if 'temporary' in locals() and os.path.exists(temporary):
+            os.remove(temporary)
+
+def _encounter_path(filename):
+    """Resolve a simple JSON filename inside the encounter directory."""
+    if (not filename or not isinstance(filename, str)
+            or any(character in filename for character in ('/', '\\', ':', '\x00'))
+            or os.path.basename(filename) != filename
+            or not filename.lower().endswith('.json')):
+        return None
+    encounters_root = os.path.realpath(ENCOUNTERS_DIR)
+    target = os.path.realpath(os.path.join(encounters_root, filename))
+    try:
+        if os.path.commonpath([encounters_root, target]) != encounters_root:
+            return None
+    except ValueError:
+        return None
+    return target
+
+
+def read_encounter(filename):
+    target = _encounter_path(filename)
+    if target and os.path.isfile(target):
+        try:
+            with open(target, 'r', encoding='utf-8') as f:
+                encounter = json.load(f)
+            if not isinstance(encounter, dict):
+                return None
+            groups = [encounter.get('monsters', []), encounter.get('allies', [])]
+            if any(not isinstance(group, list) or any(not isinstance(p, dict) for p in group)
+                   for group in groups):
+                return None
+            return encounter
+        except (OSError, ValueError, TypeError):
+            pass
+    return None
+
 
 def load_encounter(filename, initiative_data):
     """
@@ -123,30 +166,24 @@ def load_encounter(filename, initiative_data):
     Returns:
         tuple: Un tuple contenant la liste d'initiative mise à jour et un booléen indiquant le succès.
     """
-    if os.path.exists(filename):
-        with open(filename, 'r', encoding='utf-8') as f:
-            encounter = json.load(f)
-            monsters = [Participant.from_dict(m) for m in encounter.get('monsters', [])]
-            allies = [Participant.from_dict(a) for a in encounter.get('allies', [])]
-            
-            initiative_data.extend(monsters)
-            initiative_data.extend(allies)
-            return initiative_data, True
+    encounter = read_encounter(filename)
+    if encounter is not None:
+        try:
+            groups = [encounter.get('monsters', []), encounter.get('allies', [])]
+            # Une rencontre ajoute de nouveaux exemplaires, même si elle est déjà chargée.
+            participants = [Participant.from_dict({key: value for key, value in p.items() if key != 'id'})
+                            for group in groups for p in group]
+        except (OSError, ValueError, TypeError):
+            return initiative_data, False
+        initiative_data.extend(participants)
+        return initiative_data, True
     return initiative_data, False
 
 
 def delete_encounter(filename):
     """Supprime une sauvegarde de rencontre JSON située dans ENCOUNTERS_DIR."""
-    if not filename or os.path.basename(filename) != filename or not filename.lower().endswith('.json'):
-        return False
-    encounters_root = os.path.realpath(ENCOUNTERS_DIR)
-    target = os.path.realpath(os.path.join(encounters_root, filename))
-    try:
-        if os.path.commonpath([encounters_root, target]) != encounters_root:
-            return False
-    except ValueError:
-        return False
-    if not os.path.isfile(target):
+    target = _encounter_path(filename)
+    if not target or not os.path.isfile(target):
         return False
     try:
         os.remove(target)
@@ -177,7 +214,10 @@ def list_encounters():
                         'filename': filename,
                         'date_created': encounter.get('date_created', ''),
                         'monster_count': len(encounter.get('monsters', [])),
-                        'ally_count': len(encounter.get('allies', []))
+                        'ally_count': len(encounter.get('allies', [])),
+                        'has_scene': isinstance(encounter.get('scene'), dict),
+                        'prepared_scene': isinstance(encounter.get('scene'), dict)
+                                          and encounter['scene'].get('preserve_players') is True,
                     })
                 except json.JSONDecodeError:
                     print(f"Erreur de décodage JSON dans le fichier: {filename}")

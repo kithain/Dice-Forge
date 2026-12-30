@@ -1,5 +1,59 @@
 # Reprise personnages v2
 
+## Règles de jets — 27 décembre 2026
+
+`roll-rules.sql` s'applique après `recipe-corrections.sql` sur une base déjà
+installée. Il remplace uniquement `df_roll_skill_test`, sans modifier de données :
+
+- malus de 0 à −100 par dizaines, pour les défenses successives (−30, −60, −90)
+  et les malus cumulés ;
+- réussite sur 01–05 quand un malus fait passer sous 5 % le seuil d'une
+  compétence dont la base est d'au moins 5 % (champ `guaranteed` du résultat).
+
+Appliquer ce script avant de publier le site : l'ancien serveur refuse les
+malus au-delà de −40. L'ancien site reste compatible avec le nouveau serveur
+pour les malus existants, mais affiche « Échec » sur un jet sauvé par 01–05.
+Pour revenir en arrière, réexécuter la seule définition de
+`df_roll_skill_test` de `recipe-corrections.sql`, jamais le fichier entier.
+
+Le générateur de recette `scripts/build_supabase_test.py` inclut désormais la
+gestion des campagnes, la joute verbale et ces règles. Contrôle local :
+`node scripts/test_supabase_bootstrap_sql.mjs <runtime-embedded-postgres>`.
+
+## Correctif de sécurité — 6 novembre 2026
+
+`20261106141526_security_skill_bases.sql` s'applique après les migrations
+de création/progression et de campagne déjà installées. Il vérifie les bases
+canoniques et `score = base + points` sur chaque sauvegarde de brouillon et
+avant sa validation. Les valeurs fixes et les formules liées aux
+caractéristiques suivent `automaticSkillBase` dans `js/pj-sheet.js`.
+Les personnages validés et les reprises de campagne conservent leurs valeurs
+historiques ; aucune ligne existante n'est réécrite par cette migration.
+Un ancien brouillon incohérent doit être corrigé avant de pouvoir être validé.
+
+Le script est transactionnel et peut être réappliqué. Il ne faut pas réinstaller
+`api.sql` ou `save-fixes.sql` après ce correctif : ces étapes historiques
+remplaceraient la frontière de sauvegarde protégée.
+
+Pour une livraison avec sauvegarde et restauration, le générateur existant
+accepte maintenant ce lot seul à partir d'un snapshot serveur frais :
+
+```powershell
+python scripts/build_production_release.py --snapshot D:/sauvegardes/server-snapshot.json --output D:/sauvegardes/security-20261106 --migration 20261106141526_security_skill_bases.sql --backup-schema diceforge_security_20261106
+```
+
+Les fichiers produits restent hors du dépôt. Répéter le lot sur une copie
+isolée avant d'appliquer `deploy-incremental.sql` à la base cible. Le patch du
+dépôt ne déploie pas cette migration sur Supabase. Le bootstrap de recette
+et le lot complet de livraison incluent également le correctif.
+
+Validation locale synthétique (y compris le SQL exact de livraison, la
+restauration des données et des clés étrangères de campagne) :
+
+```powershell
+node scripts/test_security_sql.mjs <dossier-runtime-embedded-postgres>
+```
+
 ## Campagnes identifiées — 7 octobre 2026
 
 `campaign-valombre.sql` reprend les rooms historiques vers la campagne liée à

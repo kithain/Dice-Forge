@@ -33,6 +33,42 @@ class EncounterDeletionTests(unittest.TestCase):
             finally:
                 utils.ENCOUNTERS_DIR = previous
 
+    def test_load_rejects_paths_and_non_json_without_mutating_participants(self):
+        with tempfile.TemporaryDirectory() as directory:
+            previous = utils.ENCOUNTERS_DIR
+            utils.ENCOUNTERS_DIR = directory
+            try:
+                names = ['../outside.json', '..\\outside.json', 'C:outside.json',
+                         'C:\\outside.json', '\\\\server\\share\\outside.json', 'notes.txt']
+                participants = [{'name': 'Existing'}]
+                for name in names:
+                    with self.subTest(name=name):
+                        result, loaded = utils.load_encounter(name, participants)
+                        self.assertFalse(loaded)
+                        self.assertEqual(result, [{'name': 'Existing'}])
+            finally:
+                utils.ENCOUNTERS_DIR = previous
+
+    def test_load_and_delete_reject_a_link_outside_the_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            folder = root / 'encounters'
+            folder.mkdir()
+            outside = root / 'outside.json'
+            outside.write_text('{"monsters": [{"name": "Outside"}]}', encoding='utf-8')
+            try:
+                (folder / 'linked.json').symlink_to(outside)
+            except OSError:
+                self.skipTest('Creating symlinks is not allowed on this system')
+            previous = utils.ENCOUNTERS_DIR
+            utils.ENCOUNTERS_DIR = str(folder)
+            try:
+                self.assertFalse(utils.load_encounter('linked.json', [])[1])
+                self.assertFalse(utils.delete_encounter('linked.json'))
+                self.assertTrue(outside.exists())
+            finally:
+                utils.ENCOUNTERS_DIR = previous
+
     def test_rejects_traversal_non_json_and_missing_files(self):
         with tempfile.TemporaryDirectory() as directory:
             previous = utils.ENCOUNTERS_DIR

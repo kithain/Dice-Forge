@@ -81,6 +81,16 @@ parts.append(source(Path('migrations/character-v2/complete-creation-budget.sql')
 parts.append(source(Path('migrations/character-v2/unplayed-presets.sql')))
 parts.append(source(Path('migrations/character-v2/character-deletion.sql')))
 parts.append(source(Path('migrations/character-v2/mj-notebook-sources.sql')))
+parts.append(source(Path('migrations/character-v2/campaign-sheet-copy.sql')))
+# campaign-valombre.sql reprend les données réelles de 4SSU : sur une base neuve,
+# seul le rattachement des salons TEST/TST2 à leur campagne est nécessaire.
+parts.append("""alter table public.rooms add column campaign_id uuid;
+update public.rooms r set campaign_id=cr.campaign_id from diceforge_v2.campaign_rooms cr where cr.room_code=r.room_code;
+update diceforge_v2.campaigns set name='Recette' where reference_room='TEST';""")
+parts.append(source(Path('migrations/character-v2/campaign-management.sql')))
+parts.append(source(Path('supabase-verbal-overlay.sql')))
+parts.append(source(Path('migrations/character-v2/20261106141526_security_skill_bases.sql')))
+parts.append(source(Path('migrations/character-v2/roll-rules.sql')))
 parts.append("notify pgrst,'reload schema';\ncommit;\nselect project_name,project_ref,installed_at from diceforge_v2.test_environment;")
 sql='\n\n'.join(parts)
 (out/'install-base-test.sql').write_text(sql,encoding='utf-8')

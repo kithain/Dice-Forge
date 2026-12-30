@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 MODULE_PATH = Path(__file__).parents[1] / "app" / "markdown_importer.py"
@@ -158,6 +159,62 @@ categorie: allies
     def test_path_escape_is_rejected(self):
         with self.assertRaises(importer.MarkdownImportError):
             importer.parse_markdown("../Sessions/session 1.md")
+
+
+class MarkdownVaultLayoutTests(unittest.TestCase):
+    LAYOUTS = (
+        ("30 - PERSONNAGES/31 - PJ", "30 - PERSONNAGES/32 - PNJ", "50 - OUTILS/51 - Bestiaire"),
+        ("30 - PERSONNAGES/PJ", "30 - PERSONNAGES/PNJ", "50 - OUTILS/Bestiaire"),
+        ("PJ", "PNJ", "Bestiaire"),
+    )
+
+    def write_sheets(self, vault, folders):
+        sources = {}
+        for kind, folder in zip(("pj", "pnj", "bestiaire"), folders):
+            source = f"{folder}/Sous-dossier/{kind}.md"
+            path = vault / source
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(
+                PLAYER_TEMPLATE.format(name=f"Fiche {kind}", dexterity=14, hp=11, image=""),
+                encoding="utf-8",
+            )
+            sources[kind] = source
+        return sources
+
+    def test_supported_layouts_are_searchable_and_importable(self):
+        for folders in self.LAYOUTS:
+            with self.subTest(folders=folders), tempfile.TemporaryDirectory() as directory:
+                vault = Path(directory)
+                sources = self.write_sheets(vault, folders)
+                with patch.dict(os.environ, {"DICE_FORGE_VAULT": directory}):
+                    for kind, role in (("pj", "player"), ("pnj", "monster"), ("bestiaire", "monster")):
+                        entries, issues = importer.scan_markdown_entries(query=f"Fiche {kind}", source_type=kind)
+                        self.assertEqual(issues, [])
+                        self.assertEqual([entry["source"] for entry in entries], [sources[kind]])
+                        entry = importer.parse_markdown(entries[0]["source"])
+                        self.assertEqual(
+                            (entry["source_type"], entry["default_role"], entry["dexterity"], entry["hp_max"]),
+                            (kind, role, 14, 11),
+                        )
+
+    def test_numbered_folders_take_priority_over_stale_legacy_folders(self):
+        with tempfile.TemporaryDirectory() as directory:
+            vault = Path(directory)
+            sources = self.write_sheets(vault, self.LAYOUTS[0])
+            for folders in self.LAYOUTS[1:]:
+                for folder in folders:
+                    path = vault / folder / "ecran_mj.md"
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text("# Ancien écran MJ\n", encoding="utf-8")
+            with patch.dict(os.environ, {"DICE_FORGE_VAULT": directory}):
+                entries, issues = importer.scan_markdown_entries()
+                self.assertEqual(issues, [])
+                self.assertEqual({entry["source"] for entry in entries}, set(sources.values()))
+                models = vault / "30 - PERSONNAGES/33 - Modèles/pnj_template.md"
+                models.parent.mkdir(parents=True)
+                models.write_text("# Modèle\n", encoding="utf-8")
+                with self.assertRaises(importer.MarkdownImportError):
+                    importer.parse_markdown(models.relative_to(vault).as_posix())
 
 
 if __name__ == "__main__":

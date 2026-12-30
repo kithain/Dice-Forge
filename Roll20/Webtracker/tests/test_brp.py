@@ -1,6 +1,8 @@
 import importlib.util
+import json
 from pathlib import Path
 import sys
+import tempfile
 import types
 import unittest
 from unittest.mock import patch
@@ -16,6 +18,18 @@ spec.loader.exec_module(models)
 
 
 class ParticipantTests(unittest.TestCase):
+    def test_same_name_participants_have_independent_persistent_ids(self):
+        first = models.Participant("Coureur d'égouts", "monster", False)
+        second = models.Participant("Coureur d'égouts", "monster", False)
+        self.assertNotEqual(first.id, second.id)
+        self.assertEqual(models.Participant.from_dict(first.to_dict()).id, first.id)
+        first_id = first.id
+        first.name = "Coureur blessé"
+        first.role = "ally"
+        first.adjust_hp(-3)
+        self.assertEqual(first.to_dict()["id"], first_id)
+        self.assertEqual(second.hp, second.hp_max)
+
     def test_role_colors_and_unique_token_numbers(self):
         self.assertEqual(models.ROLE_TOKEN_COLORS, {
             "player": "#4A90E2", "ally": "#2ECC71", "monster": "#D9534F",
@@ -78,6 +92,20 @@ class CombatStateTests(unittest.TestCase):
     def test_only_attack_phase_exists(self):
         self.assertEqual(self.combat.current_phase, "attack")
         self.assertEqual(self.combat.phase_label, "Attaque")
+
+    def test_legacy_duplicates_receive_ids_preserved_across_restarts(self):
+        legacy = {"name": "Coureur d'égouts", "role": "monster", "hp_max": 9}
+        with tempfile.TemporaryDirectory() as directory, \
+             patch.object(models, "_AUTOSAVE_FILE", str(Path(directory) / "combat.json")):
+            Path(models._AUTOSAVE_FILE).write_text(json.dumps({
+                "participants": [legacy, legacy, legacy],
+            }), encoding="utf-8")
+            self.assertTrue(self.combat.load_autosave())
+            ids = [p.id for p in self.combat.participants]
+            self.assertEqual(len(set(ids)), 3)
+            restored = models.CombatState()
+            self.assertTrue(restored.load_autosave())
+            self.assertEqual([p.id for p in restored.participants], ids)
 
     def test_next_turn_starts_new_round_after_last_attacker(self):
         with patch.object(self.combat, "notify"):

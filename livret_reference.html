@@ -111,8 +111,9 @@ tr:nth-child(even) { background: #e8e0d0; }
 .spell-list { font-size: 10px; }
 .spell-list td:nth-child(1) { font-weight: bold; width: 20%; }
 .spell-list td:nth-child(2) { text-align: center; width: 9%; }
-.spell-list td:nth-child(4) { text-align: center; width: 14%; font-size: 9px; }
-.spell-list th:nth-child(4) { text-align: center; width: 14%; }
+.spell-list td:nth-child(3) { text-align: center; width: 10%; }
+.spell-list td:nth-child(5) { text-align: center; width: 14%; font-size: 9px; }
+.spell-list th:nth-child(5) { text-align: center; width: 14%; }
 .prof-tag { display: inline-block; background: #6f42c1; color: #fff; padding: 0 3px; border-radius: 2px; font-size: 8px; font-weight: bold; margin: 0 1px; }
 .prof-tag-p { background: #007bff; }
 .prof-tag-c { background: #28a745; }
@@ -170,6 +171,10 @@ hr { border: none; border-top: 1px dashed #aaa; margin: 15px 0; }
 .skill-entry dd { margin: 3px 0 0; font-size: 9.5px; line-height: 1.4; }
 .skill-base { float: right; color: #fff; background: #6f42c1; border-radius: 3px; padding: 1px 5px; font-size: 8px; }
 @media(max-width: 620px) { .skill-grid { grid-template-columns: 1fr; } }
+@media screen and (max-width: 620px) {
+    .page .spell-list th, .page .spell-list td { width: auto; padding: 4px; font-size: 12px; overflow-wrap: normal !important; }
+    .page .spell-list td:nth-child(2), .page .spell-list td:nth-child(3) { white-space: nowrap; }
+}
 @media print { .book-nav { display: none; } }
 </style>
 <link rel="stylesheet" href="site-menu.css?v=20260719">
@@ -723,60 +728,60 @@ hr { border: none; border-top: 1px dashed #aaa; margin: 15px 0; }
 <p>Quand un magicien réussit un jet de résistance de POU contre une POU <b>égale ou supérieure</b>, il coche une expérience sur POU. Lors de la vérification d'expérience, la POU peut augmenter de <b>1D3−1</b> points. Une seule coche par aventure.</p>
 
 <h2>Liste des sorts de magie</h2>
-<p>Portée standard : <b>100 mètres</b> (sauf indication contraire). La cible doit être en ligne de vue.</p>
+<p>La portée est celle du sort dans le tableau, 100 mètres au plus sauf indication contraire. La cible doit être en ligne de vue. Un tiret signale un sort de campagne dont la portée reste à fixer avec le MJ. Vision porte à 100 m vers un lieu familier, 10 m sinon.</p>
 <p><b>Légende des professions :</b> <span class="prof-tag prof-tag-s">S</span> Sorcier · <span class="prof-tag prof-tag-p">P</span> Prêtre · <span class="prof-tag prof-tag-c">C</span> Chaman · <span class="prof-tag prof-tag-e">E</span> Étudiant</p>
 
 <table class="spell-list">
-<tr><th>Sort</th><th>Coût/niv.</th><th>Effet (par niveau)</th><th>Prof.</th></tr>
-<tr><td><b>Blessure</b></td><td>3 PP</td><td>Inflige 1D6 points de dégâts par niveau</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
-<tr><td><b>Déflagration</b></td><td>3 PP</td><td>Rayon d'énergie, 1D6 dégâts/niv. Esquivable, armure absorbe</td><td><span class="prof-tag prof-tag-s">S</span></td></tr>
-<tr><td><b>Feu</b></td><td>3 PP</td><td>1D6 dégâts de feu/niv. Peut enflammer</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
-<tr><td><b>Foudre</b></td><td>3 PP</td><td>1D6 dégâts de foudre/niv.</td><td><span class="prof-tag prof-tag-s">S</span></td></tr>
-<tr><td><b>Givre</b></td><td>3 PP</td><td>1D6 dégâts de froid/niv. Peut geler</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
-<tr><td><b>Soins</b></td><td>3 PP</td><td>Soigne 1D6 PV/niv. Sur une créature vivante</td><td><span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
-<tr><td><b>Guérison Supérieure</b></td><td>3 PP</td><td>Soigne 2D6 PV/niv. + guérit maladie et poison</td><td><span class="prof-tag prof-tag-p">P</span></td></tr>
-<tr><td><b>Contrôle</b></td><td>3 PP</td><td>Contrôle l'esprit d'un être intelligent. Jet POU vs POU. 1 cible/niv.</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
-<tr><td><b>Protection</b></td><td>1 PP</td><td>+1 point d'armure/niv. contre attaques physiques</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
-<tr><td><b>Contre-magie</b></td><td>1 PP</td><td>Renvoie les sorts entrants vers leur lanceur</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span></td></tr>
-<tr><td><b>Dissipation</b></td><td>1 PP</td><td>Élimine les effets de sorts existants, bannit êtres surnaturels</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
-<tr><td><b>Métamorphose</b></td><td>1 PP</td><td>Transforme 3 points de TAI/niv. Durée : 15 min</td><td><span class="prof-tag prof-tag-s">S</span></td></tr>
-<tr><td><b>Illusion</b></td><td>1 PP</td><td>Crée 3 points de TAI d'illusion/niv.</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
-<tr><td><b>Invisibilité</b></td><td>1 PP</td><td>Rend 3 points de TAI invisible/niv.</td><td><span class="prof-tag prof-tag-s">S</span></td></tr>
-<tr><td><b>Lévitation</b></td><td>1 PP</td><td>Soulève 3 points de TAI/niv.</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
-<tr><td><b>Téléportation</b></td><td>1 PP</td><td>Téléporte 3 points de TAI/niv. dans la portée</td><td><span class="prof-tag prof-tag-s">S</span></td></tr>
-<tr><td><b>Diminution</b></td><td>1 PP</td><td>−1 à une caractéristique/niv. de la cible</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span></td></tr>
-<tr><td><b>Amélioration</b></td><td>1 PP</td><td>+1 à une caractéristique/niv. de la cible</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
-<tr><td><b>Perception</b></td><td>1 PP</td><td>Détecte une chose dans la portée</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
-<tr><td><b>Vision</b></td><td>1 PP</td><td>Voir ailleurs ou dans le passé</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span></td></tr>
-<tr><td><b>Parole mentale</b></td><td>1 PP</td><td>Communication mentale avec une cible</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
-<tr><td><b>Lumière</b></td><td>1 PP</td><td>Remplit une zone de lumière</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
-<tr><td><b>Ténèbres</b></td><td>1 PP</td><td>Remplit une zone de ténèbres</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
-<tr><td><b>Mur</b></td><td>1 PP</td><td>Crée une barrière protectrice</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span></td></tr>
-<tr><td><b>Garde</b></td><td>1 PP</td><td>Zone protégée par Déflagration et Contre-magie</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span></td></tr>
-<tr><td><b>Résistance</b></td><td>1 PP</td><td>−1 dégât de chaleur/froid/niv.</td><td><span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
-<tr><td><b>Émoussement</b></td><td>1 PP</td><td>Réduit chance d'attaque et dégâts d'une arme</td><td><span class="prof-tag prof-tag-s">S</span></td></tr>
-<tr><td><b>Affûtage</b></td><td>1 PP</td><td>Augmente chance d'attaque et dégâts d'une arme</td><td><span class="prof-tag prof-tag-s">S</span></td></tr>
-<tr><td><b>Scellement</b></td><td>1 PP</td><td>Joint deux objets inanimés</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
-<tr><td><b>Déscelement</b></td><td>1 PP</td><td>Sépare deux objets connectés</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
-<tr><td><b>Conjurer Élémentaire</b></td><td>1 PP/POU</td><td>Invoque un élémentaire (Air, Terre, Feu, Eau). Durée : 10 rounds</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
-<tr><td><b>Bénédiction</b></td><td>1 PP</td><td>+10 % à un jet de compétence/niv. Durée : 1 combat</td><td><span class="prof-tag prof-tag-p">P</span></td></tr>
-<tr><td><b>Malédiction</b></td><td>1 PP</td><td>−10 % à un jet de compétence de la cible/niv. Durée : 1 combat</td><td><span class="prof-tag prof-tag-p">P</span></td></tr>
-<tr><td><b>Sanctifier</b></td><td>1 PP</td><td>Zone bénie de 3 m/niv. Maléfices repoussés, sorts hostiles −20 %</td><td><span class="prof-tag prof-tag-p">P</span></td></tr>
-<tr><td><b>Exorcisme</b></td><td>2 PP</td><td>Bannit un esprit ou démon d'un hôte. Jet POU vs POU</td><td><span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
-<tr><td><b>Renaissance</b></td><td>5 PP</td><td>Ressuscite un mort depuis ≤ 1 heure/niv. Coûte 1 POU permanent</td><td><span class="prof-tag prof-tag-p">P</span></td></tr>
-<tr><td><b>Transe</b></td><td>1 PP</td><td>Communication avec esprits et ancêtres. Durée : 10 min/niv.</td><td><span class="prof-tag prof-tag-c">C</span></td></tr>
-<tr><td><b>Esprit Gardien</b></td><td>1 PP</td><td>Invoque un esprit protecteur. +1D4 PV temporaires/niv. pendant 1 heure</td><td><span class="prof-tag prof-tag-c">C</span></td></tr>
+<tr><th>Sort</th><th>Coût/niv.</th><th>Portée</th><th>Effet (par niveau)</th><th>Prof.</th></tr>
+<tr><td><b>Blessure</b></td><td>3 PP</td><td>Toucher</td><td>Inflige 1D6 points de dégâts par niveau</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
+<tr><td><b>Déflagration</b></td><td>3 PP</td><td>100 m</td><td>Rayon d'énergie, 1D6 dégâts/niv. Esquivable, armure absorbe</td><td><span class="prof-tag prof-tag-s">S</span></td></tr>
+<tr><td><b>Feu</b></td><td>3 PP</td><td>100 m</td><td>1D6 dégâts de feu/niv. Peut enflammer</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
+<tr><td><b>Foudre</b></td><td>3 PP</td><td>60 m</td><td>1D6 dégâts de foudre/niv.</td><td><span class="prof-tag prof-tag-s">S</span></td></tr>
+<tr><td><b>Givre</b></td><td>3 PP</td><td>100 m</td><td>1D6 dégâts de froid/niv. Peut geler</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
+<tr><td><b>Soins</b></td><td>3 PP</td><td>Toucher</td><td>Soigne 1D6 PV/niv. Sur une créature vivante</td><td><span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
+<tr><td><b>Guérison Supérieure</b></td><td>3 PP</td><td>—</td><td>Soigne 2D6 PV/niv. + guérit une maladie ou un poison</td><td><span class="prof-tag prof-tag-p">P</span></td></tr>
+<tr><td><b>Contrôle</b></td><td>3 PP</td><td>100 m</td><td>Contrôle l'esprit d'un être intelligent. Jet POU vs POU. 1 cible/niv.</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
+<tr><td><b>Protection</b></td><td>1 PP</td><td>100 m</td><td>+1 point d'armure/niv. contre attaques physiques</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
+<tr><td><b>Contre-magie</b></td><td>1 PP</td><td>100 m</td><td>Renvoie les sorts entrants vers leur lanceur</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span></td></tr>
+<tr><td><b>Dissipation</b></td><td>1 PP</td><td>100 m</td><td>Élimine les effets de sorts existants, bannit êtres surnaturels</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
+<tr><td><b>Métamorphose</b></td><td>1 PP</td><td>30 m</td><td>Transforme 3 points de TAI/niv. Durée : 15 min</td><td><span class="prof-tag prof-tag-s">S</span></td></tr>
+<tr><td><b>Illusion</b></td><td>1 PP</td><td>30 m</td><td>Crée 3 points de TAI d'illusion/niv.</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
+<tr><td><b>Invisibilité</b></td><td>1 PP</td><td>Toucher</td><td>Rend 3 points de TAI invisible/niv.</td><td><span class="prof-tag prof-tag-s">S</span></td></tr>
+<tr><td><b>Lévitation</b></td><td>1 PP</td><td>100 m</td><td>Soulève 3 points de TAI/niv.</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
+<tr><td><b>Téléportation</b></td><td>1 PP</td><td>1 000 m</td><td>Téléporte 3 points de TAI/niv. dans la portée</td><td><span class="prof-tag prof-tag-s">S</span></td></tr>
+<tr><td><b>Diminution</b></td><td>1 PP</td><td>Toucher</td><td>−1 à une caractéristique/niv. de la cible</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span></td></tr>
+<tr><td><b>Amélioration</b></td><td>1 PP</td><td>Toucher</td><td>+1 à une caractéristique/niv. de la cible</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
+<tr><td><b>Perception</b></td><td>1 PP</td><td>60 m</td><td>Détecte une chose dans la portée</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
+<tr><td><b>Vision</b></td><td>1 PP</td><td>100/10 m</td><td>Voir ailleurs ou dans le passé</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span></td></tr>
+<tr><td><b>Parole mentale</b></td><td>1 PP</td><td>100 m</td><td>Communication mentale avec une cible</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
+<tr><td><b>Lumière</b></td><td>1 PP</td><td>100 m</td><td>Remplit une zone de lumière</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
+<tr><td><b>Ténèbres</b></td><td>1 PP</td><td>100 m</td><td>Remplit une zone de ténèbres</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
+<tr><td><b>Mur</b></td><td>1 PP</td><td>12 m</td><td>Crée une barrière protectrice</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span></td></tr>
+<tr><td><b>Garde</b></td><td>3 PP</td><td>Toucher</td><td>Zone protégée par Déflagration et Contre-magie</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-p">P</span></td></tr>
+<tr><td><b>Résistance</b></td><td>1 PP</td><td>Toucher</td><td>−1 dégât de chaleur/froid/niv.</td><td><span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
+<tr><td><b>Émoussement</b></td><td>1 PP</td><td>100 m</td><td>Réduit chance d'attaque et dégâts d'une arme</td><td><span class="prof-tag prof-tag-s">S</span></td></tr>
+<tr><td><b>Affûtage</b></td><td>1 PP</td><td>100 m</td><td>Augmente chance d'attaque et dégâts d'une arme</td><td><span class="prof-tag prof-tag-s">S</span></td></tr>
+<tr><td><b>Scellement</b></td><td>1 PP</td><td>Toucher</td><td>Joint deux objets inanimés</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
+<tr><td><b>Déscelement</b></td><td>1 PP</td><td>Toucher</td><td>Sépare deux objets connectés</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-e">E</span></td></tr>
+<tr><td><b>Conjurer Élémentaire</b></td><td>1 PP/POU</td><td>12 m</td><td>Invoque un élémentaire (Air, Terre, Feu, Eau). Durée : 10 rounds</td><td><span class="prof-tag prof-tag-s">S</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
+<tr><td><b>Bénédiction</b></td><td>1 PP</td><td>—</td><td>+10 % à un jet de compétence/niv. Durée : 1 combat</td><td><span class="prof-tag prof-tag-p">P</span></td></tr>
+<tr><td><b>Malédiction</b></td><td>1 PP</td><td>—</td><td>−10 % à un jet de compétence de la cible/niv. Durée : 1 combat</td><td><span class="prof-tag prof-tag-p">P</span></td></tr>
+<tr><td><b>Sanctifier</b></td><td>1 PP</td><td>—</td><td>Zone bénie de 3 m/niv. Maléfices repoussés, sorts hostiles −20 %</td><td><span class="prof-tag prof-tag-p">P</span></td></tr>
+<tr><td><b>Exorcisme</b></td><td>2 PP</td><td>—</td><td>Bannit un esprit ou démon d'un hôte. Jet POU vs POU</td><td><span class="prof-tag prof-tag-p">P</span> <span class="prof-tag prof-tag-c">C</span></td></tr>
+<tr><td><b>Renaissance</b></td><td>5 PP</td><td>—</td><td>Ressuscite un mort depuis ≤ 1 heure/niv. Coûte 1 POU permanent</td><td><span class="prof-tag prof-tag-p">P</span></td></tr>
+<tr><td><b>Transe</b></td><td>1 PP</td><td>—</td><td>Communication avec esprits et ancêtres. Durée : 10 min/niv.</td><td><span class="prof-tag prof-tag-c">C</span></td></tr>
+<tr><td><b>Esprit Gardien</b></td><td>1 PP</td><td>—</td><td>Invoque un esprit protecteur. +1D4 PV temporaires/niv. pendant 1 heure</td><td><span class="prof-tag prof-tag-c">C</span></td></tr>
 </table>
 
 <h2>Résumé des sorts par profession</h2>
 <table>
 <tr><th>Profession</th><th>Nb. sorts</th><th>Sorts exclusifs</th><th>Style de magie</th></tr>
 <tr><td><b>Sorcier</b> <span class="prof-tag prof-tag-s">S</span></td><td>28</td><td>Déflagration, Foudre, Métamorphose, Invisibilité, Téléportation, Illusion, Émoussement, Affûtage</td><td>Arcane : offensif, transformation, utilitaire</td></tr>
-<tr><td><b>Prêtre</b> <span class="prof-tag prof-tag-p">P</span></td><td>19</td><td>Guérison Supérieure, Bénédiction, Malédiction, Sanctifier, Renaissance</td><td>Divin : guérison, protection, soutien, allégeance</td></tr>
+<tr><td><b>Prêtre</b> <span class="prof-tag prof-tag-p">P</span></td><td>20</td><td>Guérison Supérieure, Bénédiction, Malédiction, Sanctifier, Renaissance</td><td>Divin : guérison, protection, soutien, allégeance</td></tr>
 <tr><td><b>Chaman</b> <span class="prof-tag prof-tag-c">C</span></td><td>15</td><td>Transe, Esprit Gardien</td><td>Spirituel : éléments, esprits, nature</td></tr>
 <tr><td><b>Étudiant</b> <span class="prof-tag prof-tag-e">E</span></td><td>10</td><td>Aucun (accès limité)</td><td>Arcane limité : bases polyvalentes</td></tr>
 </table>
-<p class="note">Aucune profession n'a accès aux 37 sorts. Les sorts partagés entre professions sont indiqués par plusieurs lettres dans la colonne « Prof. » du tableau ci-dessus.</p>
+<p class="note">Aucune profession n'a accès aux 38 sorts. Les sorts partagés entre professions sont indiqués par plusieurs lettres dans la colonne « Prof. » du tableau ci-dessus.</p>
 
 <h2>Allégeance et magie divine (Prêtre)</h2>
 <p>Le prêtre tire une partie de son pouvoir de son allégeance à une divinité ou force divine. L'allégeance se mesure en <b>points d'allégeance</b>, gagnés en agissant selon les préceptes de la divinité (actions majeures : 3 pts, significatives : 2 pts, mineures : 1 pt).</p>

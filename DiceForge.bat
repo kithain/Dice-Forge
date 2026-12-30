@@ -18,11 +18,11 @@ if exist "%LOCAL_PYTHON%" (
   start "Dice Forge" /min /D "%APP_DIR%" "%LOCAL_PYTHON%" run.py
 ) else (
   where python >nul 2>nul
-  if %errorlevel%==0 (
+  if not errorlevel 1 (
   start "Dice Forge" /min /D "%APP_DIR%" python run.py
   ) else (
     where py >nul 2>nul
-    if %errorlevel%==0 (
+    if not errorlevel 1 (
       start "Dice Forge" /min /D "%APP_DIR%" py -3 run.py
     ) else (
       echo [ERREUR] Python est introuvable. Installe Python ou ajoute-le au PATH.

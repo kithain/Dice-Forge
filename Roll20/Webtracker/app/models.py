@@ -1,22 +1,25 @@
 import json
+from copy import deepcopy
 import math
 import os
+import uuid
 
 
-INACTIVE_STATUSES = {"Unconscious", "Dying", "Dead", "Incapacitated"}
+INACTIVE_STATUSES = {"Unconscious", "Dying", "Dead", "Incapacitated", "Fled", "Defeated"}
 
 STATUS_EFFECTS = [
     "Bleeding", "Blinded", "Confused", "Dead", "Deafened", "Dying",
     "Entangled", "Exhausted", "Frightened", "Grappled", "Helpless",
     "Impaled", "Incapacitated", "Major Wound", "Paralyzed", "Prone",
-    "Shock", "Stunned", "Unconscious",
+    "Shock", "Stunned", "Unconscious", "Fled", "Poisoned", "Defeated",
 ]
 
 STATUS_ICON_MAP = {
     "Blinded": "Aveuglé", "Deafened": "Assourdi", "Dead": "Mort",
     "Entangled": "Entravé", "Frightened": "Effrayé",
     "Incapacitated": "Incapacité", "Paralyzed": "Immobilisé",
-    "Stunned": "Secoué", "Unconscious": "Inconscient",
+    "Stunned": "Secoué", "Unconscious": "Inconscient", "Fled": "En fuite",
+    "Poisoned": "Empoisonné", "Defeated": "Vaincu",
 }
 
 ROLE_TOKEN_COLORS = {
@@ -66,7 +69,8 @@ class Participant:
                  size=10, intelligence=10, power=10, dexterity=10, charisma=10,
                  movement=10, action_rank_modifier=0, hp=None, hp_max=None,
                  armor_points=0, portrait=None, statuses=None, token_number=None,
-                 **_ignored):
+                 id=None, **_ignored):
+        self.id = str(id) if id is not None and id != "" else f"participant_{uuid.uuid4().hex}"
         self.name = str(name)
         self.role = role if role in {"player", "ally", "monster"} else "monster"
         self.is_player = self.role == "player"
@@ -140,6 +144,7 @@ class Participant:
             ("Dying", "Mourant", "status-dying"),
             ("Unconscious", "Inconscient", "status-unconscious"),
             ("Incapacitated", "Incapable de combattre", "status-incapacitated"),
+            ("Fled", "En fuite", "status-fled"),
         )
         for name, text, css_class in priorities:
             if self._has_status(name):
@@ -158,6 +163,7 @@ class Participant:
     def to_dict(self):
         return {
             "system": "DICE-FORGE-BRP",
+            "id": self.id,
             "name": self.name,
             "role": self.role,
             "is_player": self.is_player,
@@ -212,8 +218,10 @@ _AUTOSAVE_FILE = os.path.join(_AUTOSAVE_DIR, "combat_autosave.json")
 class CombatState:
     """Ordre d'attaque, rounds, PV et états — sans résolution de règles."""
 
-    def __init__(self):
+    def __init__(self, journal=None):
+        self.journal = journal
         self.participants = []
+        self.removed_participants = {}
         self.current_turn_index = 0
         self.round_number = 1
         self.current_phase = "attack"
@@ -222,8 +230,15 @@ class CombatState:
     def phase_label(self):
         return "Attaque"
 
+    def log_participants(self):
+        participants = dict(self.removed_participants)
+        participants.update({p.id: p.to_dict() for p in self.participants})
+        return deepcopy(list(participants.values()))
+
     def notify(self):
         ensure_participant_colors(self.participants)
+        if self.journal:
+            self.journal.observe(self)
         socketio.emit("update_data", {
             "participants": [participant.to_dict() for participant in self.participants],
             "round_number": self.round_number,
@@ -286,6 +301,7 @@ class CombatState:
 
     def restart(self):
         """Recommence le combat sans retirer aucun participant."""
+        self.removed_participants.clear()
         for participant in self.participants:
             participant.statuses = []
             participant.set_hp(participant.hp_max)
@@ -301,6 +317,7 @@ class CombatState:
                 json.dump({
                     "system": "DICE-FORGE-BRP",
                     "participants": [p.to_dict() for p in self.participants],
+                    "removed_participants": list(self.removed_participants.values()),
                     "current_turn_index": self.current_turn_index,
                     "round_number": self.round_number,
                     "current_phase": "attack",
@@ -315,6 +332,8 @@ class CombatState:
             with open(_AUTOSAVE_FILE, "r", encoding="utf-8") as file:
                 data = json.load(file)
             self.participants = [Participant.from_dict(item) for item in data.get("participants", [])]
+            removed = [Participant.from_dict(item) for item in data.get("removed_participants", [])]
+            self.removed_participants = {p.id: {**p.to_dict(), "removed": True} for p in removed}
             ensure_participant_colors(self.participants)
             self.current_turn_index = int(data.get("current_turn_index", 0))
             self.round_number = max(1, int(data.get("round_number", 1)))
@@ -323,7 +342,7 @@ class CombatState:
                 self.current_turn_index = 0
             # Enregistre immediatement les couleurs attribuees aux anciennes sauvegardes.
             self.autosave()
-            return bool(self.participants)
+            return bool(self.participants or self.removed_participants)
         except Exception as error:
             print(f"[AUTOSAVE] Erreur lors du chargement: {error}")
             return False
